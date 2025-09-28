@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Fireworks Animation — 2min</title>
+  <style>
+    body {
+      margin: 0;
+      background: #000;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+    canvas {
+      display: block;
+    }
+    #message {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: #fff;
+      font-size: 2em;
+      text-align: center;
+      font-family: 'Segoe UI', sans-serif;
+      opacity: 0;
+      transition: opacity 1s ease-in-out;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+<canvas id="fireworks"></canvas>
+<div id="message">Happy Birthday Bataki 🎇🎉</div>
+<script>
+const canvas = document.getElementById('fireworks');
+const ctx = canvas.getContext('2d');
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+let particles = [];
+let duration = 120000; // 2 minutes
+let startTime = Date.now();
+let running = true;
+
+function resizeCanvas(){
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+
+class Particle {
+  constructor(x, y, color){
+    this.x = x;
+    this.y = y;
+    this.color = color;
+    this.size = 2 + Math.random()*2;
+    this.life = 60 + Math.random()*30;
+    this.angle = Math.random()*Math.PI*2;
+    this.speed = 2 + Math.random()*4;
+    this.gravity = 0.02;
+    this.hueShift = Math.random()*360; // for color shifting
+    this.trail = [];
+  }
+  update(){
+    this.x += Math.cos(this.angle) * this.speed;
+    this.y += Math.sin(this.angle) * this.speed + this.gravity*this.life/60;
+    this.speed *= 0.98;
+    this.life--;
+    this.hueShift += 2;
+
+    // add trail
+    this.trail.push({x: this.x, y: this.y, alpha: 1});
+    if(this.trail.length>10) this.trail.shift();
+  }
+  draw(){
+    // draw trail
+    for(let i=0;i<this.trail.length;i++){
+      let t = this.trail[i];
+      ctx.fillStyle = `hsla(${this.hueShift},100%,60%,${t.alpha})`;
+      ctx.beginPath();
+      ctx.arc(t.x, t.y, this.size*(i/this.trail.length), 0, Math.PI*2);
+      ctx.fill();
+      t.alpha -= 0.1;
+    }
+    // main particle
+    ctx.fillStyle = `hsl(${this.hueShift},100%,60%)`;
+    ctx.shadowBlur = 20;
+    ctx.shadowColor = this.color;
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.size, 0, Math.PI*2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+}
+
+function createFirework(x, y){
+  const colors = ['#ff3','#f3f','#3ff','#f33','#3f3','#39f','#fc3','#0ff'];
+  const color = colors[Math.floor(Math.random()*colors.length)];
+  const count = 80 + Math.random()*40;
+
+  for(let i=0; i<count; i++){
+    particles.push(new Particle(x,y,color));
+  }
+
+  if (navigator.vibrate) navigator.vibrate(100);
+}
+
+function animate(){
+  if(!running) return;
+  ctx.fillStyle = 'rgba(0,0,0,0.2)';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  
+  particles.forEach((p, i)=>{
+    p.update();
+    p.draw();
+    if(p.life<=0) particles.splice(i,1);
+  });
+
+  if(Date.now()-startTime < duration){
+    if(Math.random()<0.05){
+      createFirework(Math.random()*canvas.width, Math.random()*canvas.height/2);
+    }
+    requestAnimationFrame(animate);
+  } else {
+    createFirework(canvas.width/2, canvas.height/2);
+    document.getElementById('message').style.opacity = 1;
+    running = false;
+  }
+}
+
+canvas.addEventListener('click', e=>{
+  createFirework(e.clientX, e.clientY);
+});
+
+animate();
+</script>
+</body>
+</html>
